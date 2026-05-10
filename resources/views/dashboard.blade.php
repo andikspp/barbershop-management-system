@@ -1,4 +1,5 @@
 @php
+    $wibNow = now()->setTimezone('Asia/Jakarta');
     $bookingDelta = (int) ($stats['booking_delta'] ?? 0);
     $bookingDeltaClass = $bookingDelta > 0 ? 'text-green-600' : ($bookingDelta < 0 ? 'text-red-600' : 'text-gray-500');
     $bookingDeltaText = $bookingDelta > 0
@@ -33,8 +34,8 @@
                 <p class="text-sm text-gray-500 mt-1">Selamat datang kembali, {{ Auth::user()->name }}</p>
             </div>
             <div class="text-right">
-                <p class="text-sm font-medium text-gray-700">{{ now()->translatedFormat('l, d F Y') }}</p>
-                <p class="text-xs text-gray-500">{{ now()->format('H:i') }} WIB</p>
+                <p class="text-sm font-medium text-gray-700">{{ $wibNow->locale('id')->translatedFormat('l, d F Y') }}</p>
+                <p class="text-xs text-gray-500">{{ $wibNow->format('H:i') }} WIB</p>
             </div>
         </div>
     </x-slot>
@@ -92,7 +93,7 @@
                         <div>
                             <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Kapster Aktif</p>
                             <p class="text-3xl font-bold text-gray-900 mt-1">{{ (int) ($stats['active_staff'] ?? 0) }} / {{ (int) ($stats['total_staff'] ?? 0) }}</p>
-                            <p class="text-xs text-yellow-600 mt-1">{{ (int) ($stats['off_staff'] ?? 0) }} sedang tidak aktif</p>
+                            <p class="text-xs text-yellow-600 mt-1">{{ (int) ($stats['off_staff'] ?? 0) }} sedang libur</p>
                         </div>
                         <div class="bg-yellow-50 rounded-xl p-3">
                             <svg class="w-7 h-7 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">

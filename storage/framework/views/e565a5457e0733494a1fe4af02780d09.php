@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="<?php echo e(str_replace('_', '-', app()->getLocale())); ?>">
     <head>
         <meta charset="utf-8">
@@ -13,6 +13,19 @@
 
         <!-- Scripts -->
         <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
+        <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+        <script>
+            window.appAlerts = {
+                success: <?php echo json_encode(session('success'), 15, 512) ?>,
+                error: <?php echo json_encode(session('error'), 15, 512) ?>,
+                warning: <?php echo json_encode(session('warning'), 15, 512) ?>,
+                status: <?php echo json_encode(session('status'), 15, 512) ?>,
+                errors: <?php echo json_encode($errors->all(), 15, 512) ?>,
+            };
+        </script>
     </head>
     <body class="font-sans text-gray-900 antialiased">
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100">
@@ -48,4 +61,5 @@
         </div>
     </body>
 </html>
+
 <?php /**PATH D:\laragon\www\barbershop-system\resources\views/layouts/guest.blade.php ENDPATH**/ ?>

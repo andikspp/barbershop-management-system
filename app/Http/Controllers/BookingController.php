@@ -28,10 +28,16 @@ class BookingController extends Controller
     public function index(Request $request): View
     {
         $barbershopId = $this->resolveBarbershopId($request);
+        $bookingCode = $request->filled('booking_code')
+            ? trim((string) $request->query('booking_code'))
+            : null;
 
         return view('booking.index', [
-            'bookings' => $this->bookingManagementService->getPaginatedByBarbershop($barbershopId),
+            'bookings' => $this->bookingManagementService->getPaginatedByBarbershop($barbershopId, $bookingCode),
             'summary' => $this->bookingManagementService->getSummaryByBarbershop($barbershopId),
+            'filters' => [
+                'booking_code' => $bookingCode,
+            ],
         ]);
     }
 
@@ -93,6 +99,8 @@ class BookingController extends Controller
             'payment_status' => 'paid',
             'payment_method' => $paymentMethod,
             'paid_at' => $booking->paid_at ?? now(),
+            'status' => 'completed',
+            'completed_at' => $booking->completed_at ?? now(),
         ];
 
         if ($paymentMethod === 'cash') {

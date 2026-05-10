@@ -55,10 +55,7 @@ class DashboardController extends Controller
             ->forBarbershop($barbershopId)
             ->count();
 
-        $activeStaff = Staff::query()
-            ->forBarbershop($barbershopId)
-            ->where('is_active', true)
-            ->count();
+        $todayDayOfWeek = $today->dayOfWeek;
 
         $queueBookings = Booking::query()
             ->forBarbershop($barbershopId)
@@ -84,7 +81,7 @@ class DashboardController extends Controller
 
             return [
                 'number' => $index + 1,
-                'customer_name' => $booking->customer?->name ?? '-',
+                'customer_name' => $booking->customer_name ?: ($booking->customer?->name ?? '-'),
                 'service_text' => $serviceText,
                 'staff_name' => $booking->staff?->name ?? '-',
                 'status' => (string) $booking->status,
@@ -109,7 +106,7 @@ class DashboardController extends Controller
 
                 return [
                     'time' => substr((string) $booking->booking_time, 0, 5),
-                    'customer_name' => $booking->customer?->name ?? '-',
+                    'customer_name' => $booking->customer_name ?: ($booking->customer?->name ?? '-'),
                     'service_text' => $serviceText !== '' ? $serviceText : '-',
                     'staff_name' => $booking->staff?->name ?? '-',
                     'status' => (string) $booking->status,
@@ -159,12 +156,19 @@ class DashboardController extends Controller
 
         $staffStatuses = Staff::query()
             ->forBarbershop($barbershopId)
+            ->with(['schedules' => function ($query) use ($todayDayOfWeek) {
+                $query->where('day_of_week', $todayDayOfWeek);
+            }])
             ->orderBy('name')
             ->get(['id', 'name', 'is_active'])
             ->map(function (Staff $staff) use ($busyBookingsByStaff, $handledCountsByStaff): array {
                 $busyBooking = $busyBookingsByStaff->get($staff->id);
+                $todaySchedule = $staff->schedules->first();
+                $isScheduledToday = (bool) ($todaySchedule?->is_working)
+                    && filled($todaySchedule?->start_time)
+                    && filled($todaySchedule?->end_time);
 
-                if (! $staff->is_active) {
+                if (! $isScheduledToday || ! $staff->is_active) {
                     $status = 'off';
                     $label = 'Libur';
                 } elseif ($busyBooking) {
@@ -183,6 +187,9 @@ class DashboardController extends Controller
                     'total' => (int) ($handledCountsByStaff[$staff->id] ?? 0),
                 ];
             });
+
+        $offStaff = $staffStatuses->where('status', 'off')->count();
+        $activeStaff = max($totalStaff - $offStaff, 0);
 
         $monthlyRevenue = (float) Booking::query()
             ->forBarbershop($barbershopId)
@@ -266,7 +273,7 @@ class DashboardController extends Controller
                 'customer_new_month' => $customerNewMonth,
                 'active_staff' => $activeStaff,
                 'total_staff' => $totalStaff,
-                'off_staff' => max($totalStaff - $activeStaff, 0),
+                'off_staff' => $offStaff,
             ],
             'queueItems' => $queueItems,
             'todayBookings' => $todayBookings,
@@ -307,3 +314,4 @@ class DashboardController extends Controller
             ->values();
     }
 }
+

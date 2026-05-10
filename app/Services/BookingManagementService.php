@@ -10,10 +10,13 @@ use Illuminate\Support\Facades\DB;
 
 class BookingManagementService
 {
-    public function getPaginatedByBarbershop(int $barbershopId, int $perPage = 10): LengthAwarePaginator
+    public function getPaginatedByBarbershop(int $barbershopId, ?string $bookingCode = null, int $perPage = 10): LengthAwarePaginator
     {
         return Booking::query()
             ->forBarbershop($barbershopId)
+            ->when(filled($bookingCode), function ($query) use ($bookingCode) {
+                $query->where('booking_code', 'like', '%'.trim((string) $bookingCode).'%');
+            })
             ->with(['customer:id,name', 'staff:id,name'])
             ->orderByDesc('booking_date')
             ->orderByDesc('booking_time')

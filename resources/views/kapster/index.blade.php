@@ -1,4 +1,4 @@
-<x-app-layout>
+﻿<x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between gap-4">
             <div>
@@ -15,14 +15,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            @if (session('success'))
-                <div class="bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-lg">
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">`r`n<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
                     <p class="text-sm text-gray-500">Total Staff</p>
                     <p class="text-2xl font-semibold text-gray-900 mt-1">{{ $summary['total'] }}</p>
@@ -137,7 +130,7 @@
 
                                                 <a href="{{ route('kapster.edit', $staff) }}" class="text-yellow-600 hover:text-yellow-700">Edit</a>
 
-                                                <form method="POST" action="{{ route('kapster.destroy', $staff) }}" onsubmit="return confirm('Yakin ingin menghapus staff ini?')">
+                                                <form method="POST" action="{{ route('kapster.destroy', $staff) }}" class="js-delete-form" data-delete-message="Yakin ingin menghapus staff ini?">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="text-red-600 hover:text-red-700">Hapus</button>
@@ -166,3 +159,4 @@
         </div>
     </div>
 </x-app-layout>
+

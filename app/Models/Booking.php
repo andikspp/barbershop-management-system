@@ -23,6 +23,7 @@ class Booking extends Model
         'barbershop_id',
         'booking_code',
         'customer_id',
+        'customer_name',
         'staff_id',
         'booking_date',
         'booking_time',

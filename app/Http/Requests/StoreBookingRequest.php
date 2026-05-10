@@ -30,6 +30,7 @@ class StoreBookingRequest extends FormRequest
                 'integer',
                 Rule::exists('customers', 'id')->where(fn ($query) => $query->where('barbershop_id', $barbershopId)),
             ],
+            'customer_name' => ['required', 'string', 'max:255'],
             'staff_id' => [
                 'nullable',
                 'integer',
@@ -88,6 +89,7 @@ class StoreBookingRequest extends FormRequest
 
         $this->merge([
             'customer_id' => $this->filled('customer_id') ? (int) $this->input('customer_id') : null,
+            'customer_name' => trim((string) $this->input('customer_name', '')),
             'staff_id' => $this->filled('staff_id') ? (int) $this->input('staff_id') : null,
             'discount_type' => $discountType,
             'discount_percent' => $discountPercent,

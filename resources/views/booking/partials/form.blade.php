@@ -80,6 +80,21 @@
     </div>
 
     <div>
+        <x-input-label for="customer_name" value="Nama Pelanggan" />
+        <x-text-input
+            id="customer_name"
+            name="customer_name"
+            type="text"
+            class="mt-1 block w-full"
+            :value="old('customer_name', $booking->customer_name ?? $booking->customer?->name ?? '')"
+            placeholder="Contoh: Budi"
+            required
+        />
+        <p class="mt-2 text-xs text-gray-500">Wajib diisi untuk pencatatan transaksi cepat (walk-in/non-member).</p>
+        <x-input-error :messages="$errors->get('customer_name')" class="mt-2" />
+    </div>
+
+    <div>
         <x-input-label for="customer_id" value="Pelanggan (Opsional)" />
         <select
             id="customer_id"
@@ -89,7 +104,7 @@
             <option value="">- Pilih Pelanggan -</option>
             @foreach ($customers as $customerOption)
                 <option value="{{ $customerOption->id }}" @selected((string) old('customer_id', $booking->customer_id ?? '') === (string) $customerOption->id)>
-                    {{ $customerOption->name }}
+                    {{ $customerOption->name }} - {{ $customerOption->phone ?: '-' }}
                 </option>
             @endforeach
         </select>
@@ -444,6 +459,8 @@
         const staffSelect = document.getElementById('staff_id');
         const staffAvailabilityMessage = document.getElementById('staff-availability-message');
         const totalDurationInput = document.getElementById('total_duration_minutes');
+        const customerNameInput = document.getElementById('customer_name');
+        const customerSelectInput = document.getElementById('customer_id');
         const subtotalInput = document.getElementById('subtotal');
         const discountTypeInput = document.getElementById('discount_type');
         const discountPercentWrapper = document.getElementById('discount_percent_wrapper');
@@ -469,6 +486,33 @@
             !totalAmountInput
         ) {
             return;
+        }
+
+        if (customerSelectInput && customerNameInput) {
+            customerSelectInput.addEventListener('change', function () {
+                const selectedOption = this.options[this.selectedIndex];
+                if (!selectedOption || !selectedOption.value) {
+                    return;
+                }
+
+                customerNameInput.value = selectedOption.textContent.trim();
+            });
+            if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+                window.jQuery(customerSelectInput).select2({
+                    width: '100%',
+                    placeholder: '- Pilih Pelanggan -',
+                    allowClear: true,
+                });
+
+                window.jQuery(customerSelectInput).on('select2:select', function () {
+                    const selectedOption = this.options[this.selectedIndex];
+                    if (!selectedOption || !selectedOption.value) {
+                        return;
+                    }
+
+                    customerNameInput.value = selectedOption.textContent.trim();
+                });
+            }
         }
 
         const parseNumberValue = function (value) {

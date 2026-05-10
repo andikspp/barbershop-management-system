@@ -1,4 +1,5 @@
 <?php
+    $wibNow = now()->setTimezone('Asia/Jakarta');
     $bookingDelta = (int) ($stats['booking_delta'] ?? 0);
     $bookingDeltaClass = $bookingDelta > 0 ? 'text-green-600' : ($bookingDelta < 0 ? 'text-red-600' : 'text-gray-500');
     $bookingDeltaText = $bookingDelta > 0
@@ -42,8 +43,8 @@
                 <p class="text-sm text-gray-500 mt-1">Selamat datang kembali, <?php echo e(Auth::user()->name); ?></p>
             </div>
             <div class="text-right">
-                <p class="text-sm font-medium text-gray-700"><?php echo e(now()->translatedFormat('l, d F Y')); ?></p>
-                <p class="text-xs text-gray-500"><?php echo e(now()->format('H:i')); ?> WIB</p>
+                <p class="text-sm font-medium text-gray-700"><?php echo e($wibNow->locale('id')->translatedFormat('l, d F Y')); ?></p>
+                <p class="text-xs text-gray-500"><?php echo e($wibNow->format('H:i')); ?> WIB</p>
             </div>
         </div>
      <?php $__env->endSlot(); ?>
@@ -101,7 +102,7 @@
                         <div>
                             <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Kapster Aktif</p>
                             <p class="text-3xl font-bold text-gray-900 mt-1"><?php echo e((int) ($stats['active_staff'] ?? 0)); ?> / <?php echo e((int) ($stats['total_staff'] ?? 0)); ?></p>
-                            <p class="text-xs text-yellow-600 mt-1"><?php echo e((int) ($stats['off_staff'] ?? 0)); ?> sedang tidak aktif</p>
+                            <p class="text-xs text-yellow-600 mt-1"><?php echo e((int) ($stats['off_staff'] ?? 0)); ?> sedang libur</p>
                         </div>
                         <div class="bg-yellow-50 rounded-xl p-3">
                             <svg class="w-7 h-7 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -1,4 +1,4 @@
-<?php if (isset($component)) { $__componentOriginal9ac128a9029c0e4701924bd2d73d7f54 = $component; } ?>
+﻿<?php if (isset($component)) { $__componentOriginal9ac128a9029c0e4701924bd2d73d7f54 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal9ac128a9029c0e4701924bd2d73d7f54 = $attributes; } ?>
 <?php $component = App\View\Components\AppLayout::resolve([] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('app-layout'); ?>
@@ -24,15 +24,7 @@
      <?php $__env->endSlot(); ?>
 
     <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            <?php if(session('success')): ?>
-                <div class="bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-lg">
-                    <?php echo e(session('success')); ?>
-
-                </div>
-            <?php endif; ?>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">`r`n<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
                     <p class="text-sm text-gray-500">Total Customer</p>
                     <p class="text-2xl font-semibold text-gray-900 mt-1"><?php echo e($summary['total']); ?></p>
@@ -86,7 +78,7 @@
                                             <div class="inline-flex items-center gap-3">
                                                 <a href="<?php echo e(route('customer.show', $customer)); ?>" class="text-blue-600 hover:text-blue-700">Detail</a>
                                                 <a href="<?php echo e(route('customer.edit', $customer)); ?>" class="text-yellow-600 hover:text-yellow-700">Edit</a>
-                                                <form method="POST" action="<?php echo e(route('customer.destroy', $customer)); ?>" onsubmit="return confirm('Yakin ingin menghapus customer ini?')">
+                                                <form method="POST" action="<?php echo e(route('customer.destroy', $customer)); ?>" class="js-delete-form" data-delete-message="Yakin ingin menghapus customer ini?">
                                                     <?php echo csrf_field(); ?>
                                                     <?php echo method_field('DELETE'); ?>
                                                     <button type="submit" class="text-red-600 hover:text-red-700">Hapus</button>
@@ -125,4 +117,5 @@
 <?php $component = $__componentOriginal9ac128a9029c0e4701924bd2d73d7f54; ?>
 <?php unset($__componentOriginal9ac128a9029c0e4701924bd2d73d7f54); ?>
 <?php endif; ?>
+
 <?php /**PATH D:\laragon\www\barbershop-system\resources\views/customer/index.blade.php ENDPATH**/ ?>

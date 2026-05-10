@@ -1,4 +1,4 @@
-<x-app-layout>
+﻿<x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between gap-4">
             <div>
@@ -16,12 +16,6 @@
 
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            @if (session('success'))
-                <div class="bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-lg">
-                    {{ session('success') }}
-                </div>
-            @endif
-
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
                     <p class="text-sm text-gray-500">Total Booking Hari Ini</p>
@@ -43,6 +37,28 @@
 
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
+                    <form method="GET" action="{{ route('booking.index') }}" class="mb-4">
+                        <div class="flex flex-col sm:flex-row gap-3 sm:items-end">
+                            <div class="w-full sm:max-w-sm">
+                                <x-input-label for="booking_code" value="Cari Kode Booking" />
+                                <x-text-input
+                                    id="booking_code"
+                                    name="booking_code"
+                                    type="text"
+                                    class="mt-1 block w-full"
+                                    :value="$filters['booking_code'] ?? ''"
+                                    placeholder="Contoh: BK-20260503"
+                                />
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <x-primary-button type="submit">Cari</x-primary-button>
+                                <a href="{{ route('booking.index') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 uppercase tracking-widest hover:bg-gray-50">
+                                    Reset
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
@@ -63,7 +79,7 @@
                                         <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ $booking->booking_code }}</td>
                                         <td class="px-4 py-3 text-sm text-gray-700">{{ $booking->booking_date?->translatedFormat('d M Y') }}</td>
                                         <td class="px-4 py-3 text-sm text-gray-700">{{ substr((string) $booking->booking_time, 0, 5) }}</td>
-                                        <td class="px-4 py-3 text-sm text-gray-700">{{ $booking->customer?->name ?? '-' }}</td>
+                                        <td class="px-4 py-3 text-sm text-gray-700">{{ $booking->customer_name ?: ($booking->customer?->name ?? '-') }}</td>
                                         <td class="px-4 py-3 text-sm text-gray-700">{{ $booking->staff?->name ?? '-' }}</td>
                                         <td class="px-4 py-3 text-sm text-gray-700">Rp {{ number_format((float) $booking->total_amount, 0, ',', '.') }}</td>
                                         <td class="px-4 py-3 text-sm">
@@ -81,7 +97,7 @@
                                             <div class="inline-flex items-center gap-3">
                                                 <a href="{{ route('booking.show', $booking) }}" class="text-blue-600 hover:text-blue-700">Detail</a>
                                                 <a href="{{ route('booking.edit', $booking) }}" class="text-yellow-600 hover:text-yellow-700">Edit</a>
-                                                <form method="POST" action="{{ route('booking.destroy', $booking) }}" onsubmit="return confirm('Yakin ingin menghapus booking ini?')">
+                                                <form method="POST" action="{{ route('booking.destroy', $booking) }}" class="js-delete-form" data-delete-message="Yakin ingin menghapus booking ini?">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="text-red-600 hover:text-red-700">Hapus</button>
@@ -110,3 +126,5 @@
         </div>
     </div>
 </x-app-layout>
+
+

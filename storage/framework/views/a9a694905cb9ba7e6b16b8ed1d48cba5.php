@@ -1,4 +1,4 @@
-<?php
+﻿<?php
     $statusBadge = match ($booking->status) {
         'pending' => ['label' => 'Menunggu', 'class' => 'bg-yellow-100 text-yellow-800'],
         'in_progress' => ['label' => 'Berlangsung', 'class' => 'bg-blue-100 text-blue-700'],
@@ -52,6 +52,13 @@
                 <a href="<?php echo e(route('booking.index')); ?>" class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 uppercase tracking-widest hover:bg-gray-50 transition">
                     Kembali ke Booking
                 </a>
+                <button
+                    type="button"
+                    id="print-receipt-button"
+                    class="inline-flex items-center px-3 py-2 border border-indigo-300 rounded-md text-xs font-semibold text-indigo-700 uppercase tracking-widest hover:bg-indigo-50 transition"
+                >
+                    Print Struk
+                </button>
                 <a href="<?php echo e(route('booking.edit', $booking)); ?>" class="inline-flex items-center px-3 py-2 bg-gray-900 border border-transparent rounded-md text-xs font-semibold text-white uppercase tracking-widest hover:bg-black transition">
                     Ubah Booking
                 </a>
@@ -61,13 +68,6 @@
 
     <div class="py-8">
         <div class="max-w-6xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            <?php if(session('success')): ?>
-                <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-                    <?php echo e(session('success')); ?>
-
-                </div>
-            <?php endif; ?>
-
             <?php if($errors->any()): ?>
                 <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                     <p class="font-medium">Terjadi kesalahan pada input pembayaran:</p>
@@ -150,9 +150,18 @@
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div class="bg-white shadow-sm sm:rounded-lg p-6 border border-gray-100">
-                    <h3 class="text-sm font-semibold text-gray-900">Ringkasan Pembayaran (Struk)</h3>
+                    <div class="flex items-center justify-between gap-3">
+                        <h3 class="text-sm font-semibold text-gray-900">Ringkasan Pembayaran (Struk)</h3>
+                        <button
+                            type="button"
+                            id="print-receipt-button-summary"
+                            class="inline-flex items-center px-3 py-2 border border-indigo-300 rounded-md text-xs font-semibold text-indigo-700 uppercase tracking-widest hover:bg-indigo-50 transition"
+                        >
+                            Print Struk
+                        </button>
+                    </div>
 
-                    <div class="mt-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 font-mono text-sm text-gray-800">
+                    <div id="receipt-print-area" class="mt-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 font-mono text-sm text-gray-800">
                         <div class="text-center">
                             <p class="font-semibold tracking-wide">CUKURKU BARBERSHOP</p>
                             <p class="text-xs">Struk Pembayaran</p>
@@ -424,8 +433,12 @@
 <?php unset($__componentOriginal9ac128a9029c0e4701924bd2d73d7f54); ?>
 <?php endif; ?>
 
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const printReceiptButton = document.getElementById('print-receipt-button');
+        const printReceiptButtonSummary = document.getElementById('print-receipt-button-summary');
+        const receiptPrintArea = document.getElementById('receipt-print-area');
         const paymentStatusInput = document.getElementById('payment_status');
         const paymentMethodInput = document.getElementById('payment_method');
         const paymentMethodWrapper = document.getElementById('payment_method_wrapper');
@@ -434,6 +447,75 @@
         const changePreviewInput = document.getElementById('change_preview');
         const helperMessage = document.getElementById('payment_helper_message');
         const totalAmount = Number(<?php echo json_encode((float) $booking->total_amount, 15, 512) ?>);
+
+        const handlePrintReceipt = function () {
+            if (!receiptPrintArea) {
+                return;
+            }
+
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                const printWindow = window.open('', '_blank', 'width=420,height=720');
+                if (!printWindow) {
+                    return;
+                }
+
+                printWindow.document.write(`
+                    <html>
+                        <head>
+                            <title>Print Struk</title>
+                            <style>
+                                body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin: 16px; color: #111827; }
+                            </style>
+                        </head>
+                        <body>${receiptPrintArea.outerHTML}</body>
+                    </html>
+                `);
+                printWindow.document.close();
+                printWindow.focus();
+                printWindow.print();
+                printWindow.close();
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: [80, 220],
+            });
+
+            doc.setFont('courier', 'normal');
+            doc.setFontSize(9);
+
+            const lines = receiptPrintArea.innerText
+                .split('\n')
+                .map((line) => line.trim())
+                .filter((line) => line.length > 0);
+
+            const marginX = 6;
+            const maxWidth = 68;
+            const lineHeight = 4;
+            let y = 8;
+
+            lines.forEach((line) => {
+                const wrapped = doc.splitTextToSize(line, maxWidth);
+                wrapped.forEach((chunk) => {
+                    doc.text(chunk, marginX, y);
+                    y += lineHeight;
+                });
+            });
+
+            const pdfBlobUrl = doc.output('bloburl');
+            window.open(pdfBlobUrl, '_blank');
+        };
+
+        if (printReceiptButton && receiptPrintArea) {
+            printReceiptButton.addEventListener('click', handlePrintReceipt);
+        }
+
+        if (printReceiptButtonSummary && receiptPrintArea) {
+            printReceiptButtonSummary.addEventListener('click', handlePrintReceipt);
+        }
 
         if (
             !paymentStatusInput ||
@@ -502,4 +584,6 @@
         togglePaymentFields();
     });
 </script>
+
+
 <?php /**PATH D:\laragon\www\barbershop-system\resources\views/booking/show.blade.php ENDPATH**/ ?>
