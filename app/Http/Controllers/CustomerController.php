@@ -22,9 +22,15 @@ class CustomerController extends Controller
     {
         $barbershopId = $this->resolveBarbershopId($request);
 
+        $filters = [
+            'search' => trim((string) $request->query('search', '')),
+            'status' => (string) $request->query('status', 'all'),
+        ];
+
         return view('customer.index', [
-            'customers' => $this->customerManagementService->getPaginatedByBarbershop($barbershopId),
+            'customers' => $this->customerManagementService->getPaginatedByBarbershop($barbershopId, $filters),
             'summary' => $this->customerManagementService->getSummaryByBarbershop($barbershopId),
+            'filters' => $filters,
         ]);
     }
 

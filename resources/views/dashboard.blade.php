@@ -226,6 +226,7 @@
                     <p class="text-xs text-gray-400 mb-4">{{ now()->translatedFormat('F Y') }}</p>
 
                     <div class="space-y-4">
+                        @can('owner')
                         <div class="flex items-center justify-between py-3 border-b border-gray-50">
                             <div>
                                 <p class="text-xs text-gray-500">Total Pendapatan</p>
@@ -235,14 +236,17 @@
                                 {{ $monthlyRevenueChange >= 0 ? '+' : '' }}{{ number_format($monthlyRevenueChange, 1) }}%
                             </span>
                         </div>
+                        @endcan
                         <div class="flex items-center justify-between py-2 border-b border-gray-50">
                             <p class="text-sm text-gray-600">Total Booking</p>
                             <p class="text-sm font-semibold text-gray-900">{{ number_format((int) ($monthlySummary['booking_count'] ?? 0), 0, ',', '.') }}</p>
                         </div>
+                        @can('owner')
                         <div class="flex items-center justify-between py-2 border-b border-gray-50">
                             <p class="text-sm text-gray-600">Rata-rata per Hari</p>
                             <p class="text-sm font-semibold text-gray-900">Rp {{ number_format((float) ($monthlySummary['avg_daily_revenue'] ?? 0), 0, ',', '.') }}</p>
                         </div>
+                        @endcan
                         <div class="flex items-center justify-between py-2 border-b border-gray-50">
                             <p class="text-sm text-gray-600">Customer Baru</p>
                             <p class="text-sm font-semibold text-gray-900">{{ number_format((int) ($monthlySummary['customer_new'] ?? 0), 0, ',', '.') }}</p>
@@ -319,19 +323,23 @@
                         <span class="text-xs font-medium text-gray-700 text-center">Antrian</span>
                     </a>
 
+                    @can('owner')
                     <a href="{{ route('kapster.index') }}" class="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-100 hover:border-green-200 hover:bg-green-50 transition-all group">
                         <div class="w-10 h-10 bg-green-100 group-hover:bg-green-200 rounded-xl flex items-center justify-center transition-colors">
                             <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                         </div>
                         <span class="text-xs font-medium text-gray-700 text-center">Kapster</span>
                     </a>
+                    @endcan
 
+                    @can('owner')
                     <a href="{{ route('services.index') }}" class="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-100 hover:border-purple-200 hover:bg-purple-50 transition-all group">
                         <div class="w-10 h-10 bg-purple-100 group-hover:bg-purple-200 rounded-xl flex items-center justify-center transition-colors">
                             <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
                         </div>
                         <span class="text-xs font-medium text-gray-700 text-center">Layanan</span>
                     </a>
+                    @endcan
 
                     <a href="{{ route('customer.index') }}" class="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-100 hover:border-teal-200 hover:bg-teal-50 transition-all group">
                         <div class="w-10 h-10 bg-teal-100 group-hover:bg-teal-200 rounded-xl flex items-center justify-center transition-colors">

@@ -21,9 +21,17 @@ class ServiceController extends Controller
     {
         $barbershopId = $this->resolveBarbershopId($request);
 
+        $filters = [
+            'search' => trim((string) $request->query('search', '')),
+            'status' => (string) $request->query('status', 'all'),
+            'sort' => (string) $request->query('sort', ''),
+            'direction' => (string) $request->query('direction', 'asc'),
+        ];
+
         return view('services.index', [
-            'services' => $this->serviceManagementService->getPaginatedByBarbershop($barbershopId),
+            'services' => $this->serviceManagementService->getPaginatedByBarbershop($barbershopId, $filters),
             'summary' => $this->serviceManagementService->getSummaryByBarbershop($barbershopId),
+            'filters' => $filters,
         ]);
     }
 

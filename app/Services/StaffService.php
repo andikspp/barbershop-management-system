@@ -18,10 +18,22 @@ class StaffService
         6 => 'Sabtu',
     ];
 
-    public function getPaginatedByBarbershop(int $barbershopId, int $perPage = 10): LengthAwarePaginator
+    /**
+     * @param array{search?:string, status?:string} $filters
+     */
+    public function getPaginatedByBarbershop(int $barbershopId, array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = (string) ($filters['status'] ?? 'all');
+
         return Staff::query()
             ->forBarbershop($barbershopId)
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            }))
+            ->when($status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString();
@@ -79,6 +91,7 @@ class StaffService
     }
 
     /**
+     * @param array{search?:string, status?:string, day?:int|string|null} $filters
      * @return array{
      *     days: array<int, array{name:string, working:int, off:int}>,
      *     staffs: array<int, array{
@@ -89,11 +102,23 @@ class StaffService
      *     }>
      * }
      */
-    public function getScheduleOverviewByBarbershop(int $barbershopId): array
+    public function getScheduleOverviewByBarbershop(int $barbershopId, array $filters = []): array
     {
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = (string) ($filters['status'] ?? 'all');
+        $day = $filters['day'] ?? null;
+        $day = ($day === null || $day === '') ? null : (int) $day;
+
         $staffs = Staff::query()
             ->forBarbershop($barbershopId)
             ->select(['id', 'name', 'is_active'])
+            ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->when($status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
+            ->when($day !== null, fn ($query) => $query->whereHas(
+                'schedules',
+                fn ($scheduleQuery) => $scheduleQuery->where('day_of_week', $day)->where('is_working', true)
+            ))
             ->with(['schedules' => fn ($query) => $query->select([
                 'id',
                 'staff_id',

@@ -7,10 +7,23 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class CustomerManagementService
 {
-    public function getPaginatedByBarbershop(int $barbershopId, int $perPage = 10): LengthAwarePaginator
+    /**
+     * @param array{search?:string, status?:string} $filters
+     */
+    public function getPaginatedByBarbershop(int $barbershopId, array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = (string) ($filters['status'] ?? 'all');
+
         return Customer::query()
             ->forBarbershop($barbershopId)
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            }))
+            ->when($status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString();

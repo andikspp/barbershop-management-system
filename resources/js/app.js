@@ -1,4 +1,4 @@
-﻿import './bootstrap';
+import './bootstrap';
 
 import Alpine from 'alpinejs';
 
@@ -53,6 +53,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 text: message,
                 showCancelButton: true,
                 confirmButtonText: 'Ya, hapus',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        });
+    });
+
+    const confirmForms = document.querySelectorAll('.js-confirm-form');
+    confirmForms.forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+
+            if (typeof Swal === 'undefined') {
+                form.submit();
+                return;
+            }
+
+            const message = form.dataset.confirmMessage || 'Yakin ingin melanjutkan?';
+            const title = form.dataset.confirmTitle || 'Konfirmasi';
+
+            Swal.fire({
+                icon: 'question',
+                title,
+                text: message,
+                showCancelButton: true,
+                confirmButtonText: 'Ya, lanjutkan',
                 cancelButtonText: 'Batal',
                 reverseButtons: true,
             }).then((result) => {

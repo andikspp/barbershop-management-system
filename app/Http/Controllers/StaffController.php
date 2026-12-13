@@ -22,10 +22,31 @@ class StaffController extends Controller
     {
         $barbershopId = $this->resolveBarbershopId($request);
 
+        $filters = [
+            'search' => trim((string) $request->query('search', '')),
+            'status' => (string) $request->query('status', 'all'),
+        ];
+
         return view('kapster.index', [
-            'staffs' => $this->staffService->getPaginatedByBarbershop($barbershopId),
+            'staffs' => $this->staffService->getPaginatedByBarbershop($barbershopId, $filters),
             'summary' => $this->staffService->getSummaryByBarbershop($barbershopId),
-            'scheduleOverview' => $this->staffService->getScheduleOverviewByBarbershop($barbershopId),
+            'filters' => $filters,
+        ]);
+    }
+
+    public function schedule(Request $request): View
+    {
+        $barbershopId = $this->resolveBarbershopId($request);
+
+        $filters = [
+            'search' => trim((string) $request->query('search', '')),
+            'status' => (string) $request->query('status', 'all'),
+            'day' => $request->query('day', ''),
+        ];
+
+        return view('kapster.schedule', [
+            'scheduleOverview' => $this->staffService->getScheduleOverviewByBarbershop($barbershopId, $filters),
+            'filters' => $filters,
         ]);
     }
 

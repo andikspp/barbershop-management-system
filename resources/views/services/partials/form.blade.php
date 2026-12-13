@@ -3,18 +3,14 @@
 @endphp
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-    <div>
-        <x-input-label for="service_code" value="Kode Layanan (Opsional)" />
-        <x-text-input
-            id="service_code"
-            name="service_code"
-            type="text"
-            class="mt-1 block w-full"
-            :value="old('service_code', $service->service_code ?? '')"
-            placeholder="Contoh: SRV-001"
-        />
-        <x-input-error :messages="$errors->get('service_code')" class="mt-2" />
-    </div>
+    @if ($isEdit)
+        <div>
+            <x-input-label value="Kode Layanan" />
+            <p class="mt-1 block w-full text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-md px-3 py-2">
+                {{ $service->service_code }}
+            </p>
+        </div>
+    @endif
 
     <div>
         <x-input-label for="service_name" value="Nama Layanan" />

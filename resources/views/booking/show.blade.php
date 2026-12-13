@@ -1,4 +1,4 @@
-﻿@php
+@php
     $statusBadge = match ($booking->status) {
         'pending' => ['label' => 'Menunggu', 'class' => 'bg-yellow-100 text-yellow-800'],
         'in_progress' => ['label' => 'Berlangsung', 'class' => 'bg-blue-100 text-blue-700'],

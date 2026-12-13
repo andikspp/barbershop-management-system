@@ -264,6 +264,8 @@ class DashboardController extends Controller
 
         $recentActivities = $this->mergeRecentActivities($bookingActivities, $customerActivities, 6);
 
+        $canSeeMonthlyRevenue = (bool) $request->user()?->hasOwnerAccess();
+
         return view('dashboard', [
             'stats' => [
                 'today_booking_count' => $todayBookingCount,
@@ -280,10 +282,13 @@ class DashboardController extends Controller
             'popularServices' => $popularServices,
             'staffStatuses' => $staffStatuses,
             'monthlySummary' => [
-                'revenue' => $monthlyRevenue,
-                'revenue_change_pct' => $this->calculatePercentageChange($monthlyRevenue, $lastMonthRevenue),
+                // Omzet bulanan hanya untuk owner/superadmin; kasir tidak menerima angkanya sama sekali.
+                'revenue' => $canSeeMonthlyRevenue ? $monthlyRevenue : null,
+                'revenue_change_pct' => $canSeeMonthlyRevenue
+                    ? $this->calculatePercentageChange($monthlyRevenue, $lastMonthRevenue)
+                    : null,
                 'booking_count' => $monthlyBookingCount,
-                'avg_daily_revenue' => $avgDailyRevenue,
+                'avg_daily_revenue' => $canSeeMonthlyRevenue ? $avgDailyRevenue : null,
                 'customer_new' => $customerNewMonth,
                 'cancelled_count' => $cancelledThisMonth,
             ],

@@ -1,4 +1,4 @@
-﻿<x-app-layout>
+<x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between gap-4">
             <div>
@@ -97,11 +97,13 @@
                                             <div class="inline-flex items-center gap-3">
                                                 <a href="{{ route('booking.show', $booking) }}" class="text-blue-600 hover:text-blue-700">Detail</a>
                                                 <a href="{{ route('booking.edit', $booking) }}" class="text-yellow-600 hover:text-yellow-700">Edit</a>
+                                                @can('owner')
                                                 <form method="POST" action="{{ route('booking.destroy', $booking) }}" class="js-delete-form" data-delete-message="Yakin ingin menghapus booking ini?">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="text-red-600 hover:text-red-700">Hapus</button>
                                                 </form>
+                                                @endcan
                                             </div>
                                         </td>
                                     </tr>
