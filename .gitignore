@@ -1,3 +1,41 @@
+# Dependencies (install ulang dengan composer install / npm install)
+/node_modules
+/vendor
+
+# Build assets (dibuat dengan npm run build)
+/public/build
+/public/hot
+/public/storage
+
+# Laravel storage
+/storage/*.key
+/storage/pail
+
+# Environment & rahasia
 .env
+.env.backup
+.env.production
+/auth.json
+superadmin.txt
+
+# Testing
+/.phpunit.cache
+.phpunit.result.cache
+
+# Tooling & OS
+.phpactor.json
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+Thumbs.db
+.DS_Store
+
+# Catatan pribadi
 SOCIAL_MEDIA_X_PROMOTION.md
 NEXT_STEPS.md
