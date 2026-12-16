@@ -61,7 +61,7 @@ class CustomerController extends Controller
             'total_visits' => (clone $historyBaseQuery)->count(),
             'completed_visits' => (clone $historyBaseQuery)->where('status', 'completed')->count(),
             'cancelled_visits' => (clone $historyBaseQuery)->where('status', 'cancelled')->count(),
-            'total_spending' => (float) (clone $historyBaseQuery)->where('status', 'completed')->sum('total_amount'),
+            'total_spending' => (float) (clone $historyBaseQuery)->revenue()->sum('total_amount'),
             'last_visit' => (clone $historyBaseQuery)
                 ->where('status', 'completed')
                 ->orderByDesc('booking_date')

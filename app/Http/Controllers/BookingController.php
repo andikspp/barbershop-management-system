@@ -9,11 +9,9 @@ use App\Models\Customer;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Services\BookingManagementService;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -89,6 +87,12 @@ class BookingController extends Controller
             return back()->with('success', 'Status pembayaran diubah menjadi belum dibayar.');
         }
 
+        if ($booking->status === 'cancelled') {
+            throw ValidationException::withMessages([
+                'payment_status' => 'Booking ini sudah dibatalkan. Aktifkan lagi lewat Ubah Booking sebelum menerima pembayaran.',
+            ]);
+        }
+
         if (! $paymentMethod) {
             throw ValidationException::withMessages([
                 'payment_method' => 'Metode pembayaran wajib dipilih untuk status lunas.',
@@ -150,7 +154,7 @@ class BookingController extends Controller
             'booking' => $booking,
             'customers' => $this->getCustomerOptions($barbershopId),
             'staffs' => $this->getStaffOptions($barbershopId),
-            'services' => $this->getServiceOptions($barbershopId),
+            'services' => $this->getServiceOptions($barbershopId, $booking->items->pluck('service_id')->filter()->all()),
         ]);
     }
 
@@ -194,7 +198,7 @@ class BookingController extends Controller
             ],
         ]);
 
-        $availableStaffs = $this->getAvailableStaffOptions(
+        $availableStaffs = $this->bookingManagementService->getAvailableStaff(
             $barbershopId,
             (string) $validated['booking_date'],
             (string) $validated['booking_time'],
@@ -243,75 +247,17 @@ class BookingController extends Controller
             ->get(['id', 'name']);
     }
 
-    private function getServiceOptions(int $barbershopId)
+    /**
+     * Hanya layanan aktif, ditambah layanan yang sudah dipakai booking yang sedang diedit.
+     *
+     * @param array<int, int> $includeServiceIds
+     */
+    private function getServiceOptions(int $barbershopId, array $includeServiceIds = [])
     {
         return Service::query()
             ->forBarbershop($barbershopId)
+            ->where(fn ($query) => $query->where('is_active', true)->orWhereIn('id', $includeServiceIds))
             ->orderBy('service_name')
             ->get(['id', 'service_name', 'price', 'duration_minutes']);
-    }
-
-    private function getAvailableStaffOptions(
-        int $barbershopId,
-        string $bookingDate,
-        string $bookingTime,
-        int $durationMinutes,
-        ?int $excludeBookingId = null
-    ): Collection {
-        $requestedStart = Carbon::createFromFormat('Y-m-d H:i', $bookingDate.' '.$bookingTime);
-        $requestedEnd = $requestedStart->copy()->addMinutes($durationMinutes);
-
-        if (! $requestedStart->isSameDay($requestedEnd)) {
-            return collect();
-        }
-
-        $dayOfWeek = $requestedStart->dayOfWeek;
-        $requestedStartTime = $requestedStart->format('H:i:s');
-        $requestedEndTime = $requestedEnd->format('H:i:s');
-
-        $staffs = Staff::query()
-            ->forBarbershop($barbershopId)
-            ->where('is_active', true)
-            ->whereHas('schedules', function ($query) use ($dayOfWeek, $requestedStartTime, $requestedEndTime) {
-                $query->where('day_of_week', $dayOfWeek)
-                    ->where('is_working', true)
-                    ->whereNotNull('start_time')
-                    ->whereNotNull('end_time')
-                    ->whereTime('start_time', '<=', $requestedStartTime)
-                    ->whereTime('end_time', '>=', $requestedEndTime);
-            })
-            ->orderBy('name')
-            ->get(['id', 'name']);
-
-        if ($staffs->isEmpty()) {
-            return $staffs;
-        }
-
-        $staffIds = $staffs->pluck('id');
-        $occupiedBookings = Booking::query()
-            ->forBarbershop($barbershopId)
-            ->whereDate('booking_date', $bookingDate)
-            ->whereIn('staff_id', $staffIds)
-            ->whereIn('status', ['pending', 'in_progress', 'completed'])
-            ->when($excludeBookingId, fn ($query) => $query->whereKeyNot($excludeBookingId))
-            ->get([
-                'staff_id',
-                'booking_time',
-                'total_duration_minutes',
-            ]);
-
-        $busyStaffIds = $occupiedBookings
-            ->filter(function (Booking $booking) use ($bookingDate, $requestedStart, $requestedEnd): bool {
-                $existingStart = Carbon::parse($bookingDate.' '.substr((string) $booking->booking_time, 0, 8));
-                $existingDuration = max((int) $booking->total_duration_minutes, 1);
-                $existingEnd = $existingStart->copy()->addMinutes($existingDuration);
-
-                return $existingStart < $requestedEnd && $existingEnd > $requestedStart;
-            })
-            ->pluck('staff_id')
-            ->map(fn ($id) => (int) $id)
-            ->unique();
-
-        return $staffs->reject(fn (Staff $staff) => $busyStaffIds->contains((int) $staff->id))->values();
     }
 }

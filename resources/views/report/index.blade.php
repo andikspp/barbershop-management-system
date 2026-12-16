@@ -55,7 +55,7 @@
                     </div>
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">Status</label>
-                        <select x-model="filterStatus" @change="updateExportLink()"
+                        <select x-model="filterStatus" @change="loadData()"
                                 class="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-gray-400 focus:outline-none">
                             <option value="">Semua Status</option>
                             <option value="pending">Pending</option>
@@ -67,7 +67,7 @@
                     </div>
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">Kapster</label>
-                        <select x-model="filterStaff" @change="updateExportLink()"
+                        <select x-model="filterStaff" @change="loadData()"
                                 class="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-gray-400 focus:outline-none">
                             <option value="">Semua Kapster</option>
                             @foreach($staffList as $staff)
@@ -106,7 +106,7 @@
                             </div>
                         </div>
                         <p class="text-2xl font-bold text-gray-900 truncate" x-text="formatCurrency(kpi.total_revenue)">—</p>
-                        <p class="text-xs text-gray-400 mt-1">Dari booking selesai</p>
+                        <p class="text-xs text-gray-400 mt-1">Dari booking lunas</p>
                     </div>
                     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                         <div class="flex items-center justify-between mb-3">
@@ -129,7 +129,7 @@
                             </div>
                         </div>
                         <p class="text-2xl font-bold text-gray-900 truncate" x-text="formatCurrency(kpi.avg_order_value)">—</p>
-                        <p class="text-xs text-gray-400 mt-1">Per transaksi selesai</p>
+                        <p class="text-xs text-gray-400 mt-1">Per transaksi lunas</p>
                     </div>
                     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                         <div class="flex items-center justify-between mb-3">
@@ -178,7 +178,7 @@
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-5">
                     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 lg:col-span-2">
                         <h3 class="font-semibold text-gray-900 mb-0.5">Pertumbuhan Customer Baru</h3>
-                        <p class="text-xs text-gray-400 mb-4">Jumlah customer baru yang terdaftar per periode</p>
+                        <p class="text-xs text-gray-400 mb-4">Jumlah customer baru per periode, tidak mengikuti filter Status dan Kapster</p>
                         <div id="chart-customer-growth" style="min-height:220px"></div>
                     </div>
                     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
@@ -197,7 +197,7 @@
                     </div>
                     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                         <h3 class="font-semibold text-gray-900 mb-0.5">Pendapatan per Layanan</h3>
-                        <p class="text-xs text-gray-400 mb-4">Kontribusi pendapatan dari booking selesai</p>
+                        <p class="text-xs text-gray-400 mb-4">Kontribusi pendapatan dari booking lunas, sebelum diskon</p>
                         <div id="chart-revenue-service" style="min-height:220px"></div>
                     </div>
                 </div>
@@ -322,7 +322,7 @@
                 this.updateExportLink();
                 let chartData = null;
                 try {
-                    const p = new URLSearchParams({ date_from: this.dateFrom, date_to: this.dateTo, group_by: this.groupBy });
+                    const p = new URLSearchParams({ date_from: this.dateFrom, date_to: this.dateTo, group_by: this.groupBy, status: this.filterStatus, staff_id: this.filterStaff });
                     const res  = await fetch('{{ route("laporan.data") }}?' + p, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
                     if (!res.ok) throw new Error('HTTP ' + res.status);
                     const data = await res.json();

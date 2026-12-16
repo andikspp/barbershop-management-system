@@ -37,13 +37,13 @@ class DashboardController extends Controller
         $todayRevenue = (float) Booking::query()
             ->forBarbershop($barbershopId)
             ->whereDate('booking_date', $today)
-            ->where('status', 'completed')
+            ->revenue()
             ->sum('total_amount');
 
         $yesterdayRevenue = (float) Booking::query()
             ->forBarbershop($barbershopId)
             ->whereDate('booking_date', $yesterday)
-            ->where('status', 'completed')
+            ->revenue()
             ->sum('total_amount');
 
         $customerNewMonth = Customer::query()
@@ -183,7 +183,7 @@ class DashboardController extends Controller
                     'name' => $staff->name,
                     'status' => $status,
                     'label' => $label,
-                    'customer' => $busyBooking?->customer?->name,
+                    'customer' => $busyBooking?->customer_name ?: $busyBooking?->customer?->name,
                     'total' => (int) ($handledCountsByStaff[$staff->id] ?? 0),
                 ];
             });
@@ -194,13 +194,13 @@ class DashboardController extends Controller
         $monthlyRevenue = (float) Booking::query()
             ->forBarbershop($barbershopId)
             ->whereBetween('booking_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->where('status', 'completed')
+            ->revenue()
             ->sum('total_amount');
 
         $lastMonthRevenue = (float) Booking::query()
             ->forBarbershop($barbershopId)
             ->whereBetween('booking_date', [$lastMonthStart->toDateString(), $lastMonthEnd->toDateString()])
-            ->where('status', 'completed')
+            ->revenue()
             ->sum('total_amount');
 
         $monthlyBookingCount = Booking::query()
@@ -241,7 +241,7 @@ class DashboardController extends Controller
                 return [
                     'color' => $color,
                     'title' => $title,
-                    'desc' => ($booking->customer?->name ?? 'Tanpa Nama').' - '.$booking->booking_code,
+                    'desc' => ($booking->customer_name ?: ($booking->customer?->name ?? 'Tanpa Nama')).' - '.$booking->booking_code,
                     'time' => $booking->updated_at?->diffForHumans() ?? '-',
                     'timestamp' => $booking->updated_at?->timestamp ?? 0,
                 ];

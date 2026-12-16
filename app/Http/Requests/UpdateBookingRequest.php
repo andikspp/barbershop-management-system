@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\CalculatesBookingTotals;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateBookingRequest extends FormRequest
 {
+    use CalculatesBookingTotals;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -23,6 +26,8 @@ class UpdateBookingRequest extends FormRequest
     public function rules(): array
     {
         $barbershopId = $this->user()->barbershop_id ?? 1;
+        // Layanan yang sudah ada di booking ini tetap sah walau kini nonaktif.
+        $currentServiceIds = $this->route('booking')->items()->whereNotNull('service_id')->pluck('service_id')->all();
 
         return [
             'customer_id' => [
@@ -52,7 +57,11 @@ class UpdateBookingRequest extends FormRequest
             'items.*.service_id' => [
                 'required',
                 'integer',
-                Rule::exists('services', 'id')->where(fn ($query) => $query->where('barbershop_id', $barbershopId)),
+                Rule::exists('services', 'id')->where(fn ($query) => $query
+                    ->where('barbershop_id', $barbershopId)
+                    ->where(fn ($query) => $query
+                        ->where(fn ($query) => $query->where('is_active', true)->whereNull('deleted_at'))
+                        ->orWhereIn('id', $currentServiceIds))),
             ],
             'items.*.qty' => ['required', 'integer', 'min:1'],
             'items.*.duration_minutes' => ['required', 'integer', 'min:1'],
@@ -75,17 +84,11 @@ class UpdateBookingRequest extends FormRequest
             ->values()
             ->all();
 
-        $subtotal = $this->filled('subtotal') ? (float) $this->input('subtotal') : 0.0;
         $discountType = (string) $this->input('discount_type', 'nominal');
         $discountPercent = $this->filled('discount_percent')
             ? max(0, min((float) $this->input('discount_percent'), 100))
             : null;
         $discountAmount = $this->filled('discount_amount') ? (float) $this->input('discount_amount') : 0.0;
-
-        if ($discountType === 'percentage') {
-            $effectivePercent = $discountPercent ?? 0.0;
-            $discountAmount = round(($subtotal * $effectivePercent) / 100, 2);
-        }
 
         $this->merge([
             'customer_id' => $this->filled('customer_id') ? (int) $this->input('customer_id') : null,
@@ -93,7 +96,7 @@ class UpdateBookingRequest extends FormRequest
             'staff_id' => $this->filled('staff_id') ? (int) $this->input('staff_id') : null,
             'discount_type' => $discountType,
             'discount_percent' => $discountPercent,
-            'discount_amount' => $discountAmount,
+            ...$this->calculateBookingTotals($items, $discountType, $discountPercent, $discountAmount),
             'notes' => $this->filled('notes')
                 ? trim((string) $this->input('notes'))
                 : null,

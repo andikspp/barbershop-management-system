@@ -29,8 +29,8 @@ class StaffService
         return Staff::query()
             ->forBarbershop($barbershopId)
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+                $query->whereLike('name', "%{$search}%")
+                    ->orWhereLike('phone', "%{$search}%");
             }))
             ->when($status === 'active', fn ($query) => $query->where('is_active', true))
             ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
@@ -112,7 +112,7 @@ class StaffService
         $staffs = Staff::query()
             ->forBarbershop($barbershopId)
             ->select(['id', 'name', 'is_active'])
-            ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
             ->when($status === 'active', fn ($query) => $query->where('is_active', true))
             ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->when($day !== null, fn ($query) => $query->whereHas(

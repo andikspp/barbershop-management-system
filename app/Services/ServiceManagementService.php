@@ -31,8 +31,8 @@ class ServiceManagementService
         return Service::query()
             ->forBarbershop($barbershopId)
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
-                $query->where('service_name', 'like', "%{$search}%")
-                    ->orWhere('service_code', 'like', "%{$search}%");
+                $query->whereLike('service_name', "%{$search}%")
+                    ->orWhereLike('service_code', "%{$search}%");
             }))
             ->when($status === 'active', fn ($query) => $query->where('is_active', true))
             ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))

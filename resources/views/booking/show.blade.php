@@ -90,7 +90,7 @@
                     </div>
                     <div>
                         <p class="text-xs text-gray-500 uppercase tracking-wide">Pelanggan</p>
-                        <p class="mt-1 text-sm font-medium text-gray-900">{{ $booking->customer?->name ?? '-' }}</p>
+                        <p class="mt-1 text-sm font-medium text-gray-900">{{ $booking->customer_name ?: ($booking->customer?->name ?? '-') }}</p>
                     </div>
                     <div>
                         <p class="text-xs text-gray-500 uppercase tracking-wide">Kapster</p>
@@ -174,7 +174,7 @@
                         </div>
                         <div class="flex justify-between">
                             <span>Pelanggan</span>
-                            <span>{{ $booking->customer?->name ?? '-' }}</span>
+                            <span>{{ $booking->customer_name ?: ($booking->customer?->name ?? '-') }}</span>
                         </div>
 
                         <div class="my-3 border-t border-dashed border-gray-300"></div>
@@ -225,6 +225,10 @@
                 <div class="bg-white shadow-sm sm:rounded-lg p-6 border border-gray-100">
                     <h3 class="text-sm font-semibold text-gray-900">Input Pembayaran</h3>
                     <p class="mt-1 text-xs text-gray-500">Metode non-tunai yang tersedia: QRIS dan Kartu Debit.</p>
+
+                    @if ($booking->status === 'cancelled')
+                        <p class="mt-2 text-sm text-red-600">Booking ini dibatalkan, jadi tidak bisa dilunasi. Kalau uangnya sudah dikembalikan, ubah status menjadi Belum Dibayar.</p>
+                    @endif
 
                     <form method="POST" action="{{ route('booking.payment.update', $booking) }}" class="mt-4 space-y-4">
                         @csrf

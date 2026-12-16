@@ -52,7 +52,7 @@
                                         <td class="px-4 py-3 text-sm text-gray-700">{{ $index + 1 }}</td>
                                         <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ $queue->booking_code }}</td>
                                         <td class="px-4 py-3 text-sm text-gray-700">{{ substr((string) $queue->booking_time, 0, 5) }}</td>
-                                        <td class="px-4 py-3 text-sm text-gray-700">{{ $queue->customer?->name ?? '-' }}</td>
+                                        <td class="px-4 py-3 text-sm text-gray-700">{{ $queue->customer_name ?: ($queue->customer?->name ?? '-') }}</td>
                                         <td class="px-4 py-3 text-sm text-gray-700">{{ $queue->staff?->name ?? '-' }}</td>
                                         <td class="px-4 py-3 text-sm">
                                             @if ($queue->status === 'pending')

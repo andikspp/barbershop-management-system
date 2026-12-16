@@ -4,9 +4,12 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Service;
+use App\Models\Staff;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BookingManagementService
 {
@@ -15,7 +18,7 @@ class BookingManagementService
         return Booking::query()
             ->forBarbershop($barbershopId)
             ->when(filled($bookingCode), function ($query) use ($bookingCode) {
-                $query->where('booking_code', 'like', '%'.trim((string) $bookingCode).'%');
+                $query->whereLike('booking_code', '%'.trim((string) $bookingCode).'%');
             })
             ->with(['customer:id,name', 'staff:id,name'])
             ->orderByDesc('booking_date')
@@ -52,6 +55,8 @@ class BookingManagementService
             $items = $data['items'] ?? [];
             unset($data['items']);
 
+            $this->ensureStaffIsAvailable($data);
+
             $data['booking_code'] = $this->generateBookingCode(
                 (int) $data['barbershop_id'],
                 (string) $data['booking_date']
@@ -70,6 +75,15 @@ class BookingManagementService
             $items = $data['items'] ?? [];
             unset($data['items']);
 
+            // Baca ulang dengan lock supaya tidak memakai status pembayaran yang sudah basi.
+            $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+
+            $this->ensurePaidTotalIsUnchanged($booking, $data);
+
+            if ($this->occupiesDifferentSlot($booking, $data)) {
+                $this->ensureStaffIsAvailable($data, $booking->id);
+            }
+
             $booking->update($data);
             $this->syncItems($booking, $items);
 
@@ -80,6 +94,125 @@ class BookingManagementService
     public function delete(Booking $booking): void
     {
         $booking->delete();
+    }
+
+    public function getAvailableStaff(
+        int $barbershopId,
+        string $bookingDate,
+        string $bookingTime,
+        int $durationMinutes,
+        ?int $excludeBookingId = null
+    ): Collection {
+        $requestedStart = Carbon::createFromFormat('Y-m-d H:i', $bookingDate.' '.$bookingTime);
+        $requestedEnd = $requestedStart->copy()->addMinutes($durationMinutes);
+
+        if (! $requestedStart->isSameDay($requestedEnd)) {
+            return collect();
+        }
+
+        $dayOfWeek = $requestedStart->dayOfWeek;
+        $requestedStartTime = $requestedStart->format('H:i:s');
+        $requestedEndTime = $requestedEnd->format('H:i:s');
+
+        $staffs = Staff::query()
+            ->forBarbershop($barbershopId)
+            ->where('is_active', true)
+            ->whereHas('schedules', function ($query) use ($dayOfWeek, $requestedStartTime, $requestedEndTime) {
+                $query->where('day_of_week', $dayOfWeek)
+                    ->where('is_working', true)
+                    ->whereNotNull('start_time')
+                    ->whereNotNull('end_time')
+                    ->whereTime('start_time', '<=', $requestedStartTime)
+                    ->whereTime('end_time', '>=', $requestedEndTime);
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        if ($staffs->isEmpty()) {
+            return $staffs;
+        }
+
+        $staffIds = $staffs->pluck('id');
+        $occupiedBookings = Booking::query()
+            ->forBarbershop($barbershopId)
+            ->whereDate('booking_date', $bookingDate)
+            ->whereIn('staff_id', $staffIds)
+            ->where('status', '!=', 'cancelled')
+            ->when($excludeBookingId, fn ($query) => $query->whereKeyNot($excludeBookingId))
+            ->get([
+                'staff_id',
+                'booking_time',
+                'total_duration_minutes',
+            ]);
+
+        $busyStaffIds = $occupiedBookings
+            ->filter(function (Booking $booking) use ($bookingDate, $requestedStart, $requestedEnd): bool {
+                $existingStart = Carbon::parse($bookingDate.' '.substr((string) $booking->booking_time, 0, 8));
+                $existingDuration = max((int) $booking->total_duration_minutes, 1);
+                $existingEnd = $existingStart->copy()->addMinutes($existingDuration);
+
+                return $existingStart < $requestedEnd && $existingEnd > $requestedStart;
+            })
+            ->pluck('staff_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique();
+
+        return $staffs->reject(fn (Staff $staff) => $busyStaffIds->contains((int) $staff->id))->values();
+    }
+
+    /**
+     * Tolak kapster yang bentrok atau di luar jadwal. Harus dipanggil di dalam transaksi:
+     * lock pada baris kapster membuat dua penyimpanan bersamaan diproses bergantian.
+     */
+    private function ensureStaffIsAvailable(array $data, ?int $excludeBookingId = null): void
+    {
+        $staffId = (int) ($data['staff_id'] ?? 0);
+
+        if ($staffId === 0 || $data['status'] === 'cancelled') {
+            return;
+        }
+
+        Staff::query()->whereKey($staffId)->lockForUpdate()->first();
+
+        $isAvailable = $this->getAvailableStaff(
+            (int) $data['barbershop_id'],
+            Carbon::parse($data['booking_date'])->toDateString(),
+            (string) $data['booking_time'],
+            max((int) $data['total_duration_minutes'], 1),
+            $excludeBookingId
+        )->contains('id', $staffId);
+
+        if (! $isAvailable) {
+            throw ValidationException::withMessages([
+                'staff_id' => 'Kapster tidak tersedia pada jam tersebut karena bentrok dengan booking lain atau di luar jadwal kerja.',
+            ]);
+        }
+    }
+
+    /**
+     * Booking lama tetap bisa diedit (misalnya catatan atau status) tanpa dicek ulang
+     * selama kapster dan waktunya tidak berubah.
+     */
+    private function occupiesDifferentSlot(Booking $booking, array $data): bool
+    {
+        return $booking->status === 'cancelled'
+            || (int) $booking->staff_id !== (int) ($data['staff_id'] ?? 0)
+            || $booking->booking_date->toDateString() !== Carbon::parse($data['booking_date'])->toDateString()
+            || substr((string) $booking->booking_time, 0, 5) !== (string) $data['booking_time']
+            || $booking->total_duration_minutes !== (int) $data['total_duration_minutes'];
+    }
+
+    private function ensurePaidTotalIsUnchanged(Booking $booking, array $data): void
+    {
+        if ($booking->payment_status !== 'paid') {
+            return;
+        }
+
+        if (round((float) $booking->total_amount, 2) !== round((float) $data['total_amount'], 2)) {
+            throw ValidationException::withMessages([
+                'total_amount' => 'Booking ini sudah lunas. Ubah status pembayaran menjadi Belum Dibayar dulu sebelum mengubah total.',
+            ]);
+        }
     }
 
     private function generateBookingCode(int $barbershopId, string $bookingDate): string

@@ -50,17 +50,21 @@ class ReportController extends Controller
             [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
         }
         $groupBy  = $request->input('group_by', 'day');
+        $filters  = [
+            'status'   => $request->input('status'),
+            'staff_id' => $request->input('staff_id'),
+        ];
 
         return response()->json([
-            'kpi'                 => $this->reportService->getKpiStats($barbershopId, $dateFrom, $dateTo),
-            'revenue_trend'       => $this->reportService->getRevenueTrend($barbershopId, $dateFrom, $dateTo, $groupBy),
-            'booking_status'      => $this->reportService->getBookingStatusDistribution($barbershopId, $dateFrom, $dateTo),
-            'top_services'        => $this->reportService->getTopServices($barbershopId, $dateFrom, $dateTo),
-            'staff_performance'   => $this->reportService->getStaffPerformance($barbershopId, $dateFrom, $dateTo),
+            'kpi'                 => $this->reportService->getKpiStats($barbershopId, $dateFrom, $dateTo, filters: $filters),
+            'revenue_trend'       => $this->reportService->getRevenueTrend($barbershopId, $dateFrom, $dateTo, $groupBy, filters: $filters),
+            'booking_status'      => $this->reportService->getBookingStatusDistribution($barbershopId, $dateFrom, $dateTo, filters: $filters),
+            'top_services'        => $this->reportService->getTopServices($barbershopId, $dateFrom, $dateTo, filters: $filters),
+            'staff_performance'   => $this->reportService->getStaffPerformance($barbershopId, $dateFrom, $dateTo, filters: $filters),
             'customer_growth'     => $this->reportService->getCustomerGrowth($barbershopId, $dateFrom, $dateTo, $groupBy),
-            'payment_methods'     => $this->reportService->getPaymentMethodDistribution($barbershopId, $dateFrom, $dateTo),
-            'revenue_by_service'  => $this->reportService->getRevenueByService($barbershopId, $dateFrom, $dateTo),
-            'hourly_distribution' => $this->reportService->getHourlyDistribution($barbershopId, $dateFrom, $dateTo),
+            'payment_methods'     => $this->reportService->getPaymentMethodDistribution($barbershopId, $dateFrom, $dateTo, filters: $filters),
+            'revenue_by_service'  => $this->reportService->getRevenueByService($barbershopId, $dateFrom, $dateTo, filters: $filters),
+            'hourly_distribution' => $this->reportService->getHourlyDistribution($barbershopId, $dateFrom, $dateTo, filters: $filters),
         ]);
     }
 

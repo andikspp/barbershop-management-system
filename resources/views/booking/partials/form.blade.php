@@ -287,7 +287,8 @@
                 id="total_duration_minutes"
                 name="total_duration_minutes"
                 type="number"
-                class="mt-1 block w-full"
+                class="mt-1 block w-full bg-gray-100"
+                readonly
                 :value="old('total_duration_minutes', $booking->total_duration_minutes ?? 0)"
                 min="0"
                 required
@@ -301,7 +302,8 @@
                 id="subtotal"
                 name="subtotal"
                 type="number"
-                class="mt-1 block w-full"
+                class="mt-1 block w-full bg-gray-100"
+                readonly
                 :value="old('subtotal', $booking->subtotal ?? 0)"
                 min="0"
                 step="0.01"
@@ -360,7 +362,8 @@
                 id="total_amount"
                 name="total_amount"
                 type="number"
-                class="mt-1 block w-full"
+                class="mt-1 block w-full bg-gray-100"
+                readonly
                 :value="old('total_amount', $booking->total_amount ?? 0)"
                 min="0"
                 step="0.01"

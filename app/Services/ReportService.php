@@ -19,17 +19,36 @@ class ReportService
         };
     }
 
-    public function getKpiStats(int $barbershopId, string $dateFrom, string $dateTo): array
+    /**
+     * Filter status dan kapster untuk query yang memuat tabel bookings.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder $query
+     * @param array{status?:?string, staff_id?:int|string|null} $filters
+     */
+    private function applyFilters($query, array $filters): void
+    {
+        if (! empty($filters['status'])) {
+            $query->where('bookings.status', $filters['status']);
+        }
+
+        if (! empty($filters['staff_id'])) {
+            $query->where('bookings.staff_id', (int) $filters['staff_id']);
+        }
+    }
+
+    public function getKpiStats(int $barbershopId, string $dateFrom, string $dateTo, array $filters = []): array
     {
         $base = fn() => Booking::query()
             ->forBarbershop($barbershopId)
-            ->whereBetween('booking_date', [$dateFrom, $dateTo]);
+            ->whereBetween('booking_date', [$dateFrom, $dateTo])
+            ->tap(fn ($query) => $this->applyFilters($query, $filters));
 
         $totalBookings     = $base()->count();
         $completedBookings = $base()->where('status', 'completed')->count();
         $cancelledBookings = $base()->where('status', 'cancelled')->count();
-        $revenue           = (float) $base()->where('status', 'completed')->sum('total_amount');
-        $discount          = (float) $base()->where('status', 'completed')->sum('discount_amount');
+        $revenue           = (float) $base()->revenue()->sum('total_amount');
+        $discount          = (float) $base()->revenue()->sum('discount_amount');
+        $paidBookings      = $base()->revenue()->count();
         $uniqueCustomers   = $base()->whereNotNull('customer_id')->distinct('customer_id')->count('customer_id');
 
         return [
@@ -39,23 +58,24 @@ class ReportService
             'completed_bookings' => $completedBookings,
             'cancelled_bookings' => $cancelledBookings,
             'unique_customers'   => $uniqueCustomers,
-            'avg_order_value'    => $completedBookings > 0 ? round($revenue / $completedBookings, 2) : 0,
+            'avg_order_value'    => $paidBookings > 0 ? round($revenue / $paidBookings, 2) : 0,
             'completion_rate'    => $totalBookings > 0 ? round(($completedBookings / $totalBookings) * 100, 1) : 0,
             'cancellation_rate'  => $totalBookings > 0 ? round(($cancelledBookings / $totalBookings) * 100, 1) : 0,
         ];
     }
 
-    public function getRevenueTrend(int $barbershopId, string $dateFrom, string $dateTo, string $groupBy = 'day'): array
+    public function getRevenueTrend(int $barbershopId, string $dateFrom, string $dateTo, string $groupBy = 'day', array $filters = []): array
     {
         $fmt = $this->dateFmt($groupBy);
 
         $rows = Booking::query()
             ->forBarbershop($barbershopId)
             ->whereBetween('booking_date', [$dateFrom, $dateTo])
+            ->tap(fn ($query) => $this->applyFilters($query, $filters))
             ->select(
                 DB::raw("$fmt as period"),
                 // Single quotes for string literals — required in PostgreSQL
-                DB::raw("SUM(CASE WHEN status = 'completed' THEN total_amount ELSE 0 END) as revenue"),
+                DB::raw('SUM(CASE WHEN '.Booking::REVENUE_CONDITION.' THEN total_amount ELSE 0 END) as revenue'),
                 DB::raw('COUNT(*) as bookings'),
                 DB::raw("SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed")
             )
@@ -72,11 +92,12 @@ class ReportService
         ];
     }
 
-    public function getBookingStatusDistribution(int $barbershopId, string $dateFrom, string $dateTo): array
+    public function getBookingStatusDistribution(int $barbershopId, string $dateFrom, string $dateTo, array $filters = []): array
     {
         $rows = Booking::query()
             ->forBarbershop($barbershopId)
             ->whereBetween('booking_date', [$dateFrom, $dateTo])
+            ->tap(fn ($query) => $this->applyFilters($query, $filters))
             ->select('status', DB::raw('COUNT(*) as total'))
             ->groupBy('status')
             ->get();
@@ -91,19 +112,20 @@ class ReportService
         ];
     }
 
-    public function getTopServices(int $barbershopId, string $dateFrom, string $dateTo, int $limit = 10): array
+    public function getTopServices(int $barbershopId, string $dateFrom, string $dateTo, int $limit = 10, array $filters = []): array
     {
         $rows = BookingItem::query()
             ->select(
                 'booking_items.service_name_snapshot',
                 DB::raw('SUM(booking_items.qty) as total_qty'),
-                DB::raw('SUM(booking_items.line_total) as total_revenue'),
+                DB::raw('SUM(CASE WHEN '.Booking::REVENUE_CONDITION.' THEN booking_items.line_total ELSE 0 END) as total_revenue'),
                 DB::raw('COUNT(DISTINCT booking_items.booking_id) as booking_count')
             )
             ->join('bookings', 'bookings.id', '=', 'booking_items.booking_id')
             ->where('bookings.barbershop_id', $barbershopId)
             ->whereNull('bookings.deleted_at')
             ->whereBetween('bookings.booking_date', [$dateFrom, $dateTo])
+            ->tap(fn ($query) => $this->applyFilters($query, $filters))
             ->whereIn('bookings.status', ['completed', 'in_progress'])
             ->groupBy('booking_items.service_name_snapshot')
             ->orderByDesc('total_qty')
@@ -117,7 +139,7 @@ class ReportService
         ];
     }
 
-    public function getStaffPerformance(int $barbershopId, string $dateFrom, string $dateTo): array
+    public function getStaffPerformance(int $barbershopId, string $dateFrom, string $dateTo, array $filters = []): array
     {
         $rows = DB::table('bookings')
             ->join('staffs', 'staffs.id', '=', 'bookings.staff_id')
@@ -125,6 +147,7 @@ class ReportService
             ->whereNull('bookings.deleted_at')
             ->whereNotNull('bookings.staff_id')
             ->whereBetween('bookings.booking_date', [$dateFrom, $dateTo])
+            ->tap(fn ($query) => $this->applyFilters($query, $filters))
             ->select(
                 'staffs.id',
                 'staffs.name as staff_name',
@@ -132,7 +155,8 @@ class ReportService
                 // Single quotes required — PostgreSQL treats "completed" as identifier
                 DB::raw("SUM(CASE WHEN bookings.status = 'completed' THEN 1 ELSE 0 END) as completed"),
                 DB::raw("SUM(CASE WHEN bookings.status = 'cancelled' THEN 1 ELSE 0 END) as cancelled"),
-                DB::raw("SUM(CASE WHEN bookings.status = 'completed' THEN bookings.total_amount ELSE 0 END) as revenue")
+                DB::raw('SUM(CASE WHEN '.Booking::REVENUE_CONDITION.' THEN 1 ELSE 0 END) as paid'),
+                DB::raw('SUM(CASE WHEN '.Booking::REVENUE_CONDITION.' THEN bookings.total_amount ELSE 0 END) as revenue')
             )
             ->groupBy('staffs.id', 'staffs.name')
             ->orderByDesc('total_bookings')
@@ -144,7 +168,7 @@ class ReportService
             'completed'       => (int) $r->completed,
             'cancelled'       => (int) $r->cancelled,
             'revenue'         => (float) $r->revenue,
-            'avg_revenue'     => $r->completed > 0 ? round((float) $r->revenue / $r->completed, 2) : 0,
+            'avg_revenue'     => $r->paid > 0 ? round((float) $r->revenue / $r->paid, 2) : 0,
             'completion_rate' => $r->total_bookings > 0 ? round(($r->completed / $r->total_bookings) * 100, 1) : 0,
         ])->toArray();
     }
@@ -168,12 +192,13 @@ class ReportService
         ];
     }
 
-    public function getPaymentMethodDistribution(int $barbershopId, string $dateFrom, string $dateTo): array
+    public function getPaymentMethodDistribution(int $barbershopId, string $dateFrom, string $dateTo, array $filters = []): array
     {
         $rows = Booking::query()
             ->forBarbershop($barbershopId)
             ->whereBetween('booking_date', [$dateFrom, $dateTo])
-            ->where('payment_status', 'paid')
+            ->tap(fn ($query) => $this->applyFilters($query, $filters))
+            ->revenue()
             ->whereNotNull('payment_method')
             ->select('payment_method', DB::raw('COUNT(*) as total'), DB::raw('SUM(total_amount) as revenue'))
             ->groupBy('payment_method')
@@ -188,7 +213,7 @@ class ReportService
         ];
     }
 
-    public function getHourlyDistribution(int $barbershopId, string $dateFrom, string $dateTo): array
+    public function getHourlyDistribution(int $barbershopId, string $dateFrom, string $dateTo, array $filters = []): array
     {
         // HOUR() is MySQL-only; PostgreSQL uses EXTRACT(HOUR FROM ...) which returns numeric → cast to int
         $hourExpr = 'EXTRACT(HOUR FROM booking_time)::int';
@@ -196,6 +221,7 @@ class ReportService
         $rows = Booking::query()
             ->forBarbershop($barbershopId)
             ->whereBetween('booking_date', [$dateFrom, $dateTo])
+            ->tap(fn ($query) => $this->applyFilters($query, $filters))
             ->select(DB::raw("$hourExpr as hour"), DB::raw('COUNT(*) as total'))
             ->groupByRaw($hourExpr)
             ->orderByRaw($hourExpr)
@@ -211,7 +237,7 @@ class ReportService
         return ['labels' => $labels, 'values' => $values];
     }
 
-    public function getRevenueByService(int $barbershopId, string $dateFrom, string $dateTo): array
+    public function getRevenueByService(int $barbershopId, string $dateFrom, string $dateTo, array $filters = []): array
     {
         $rows = BookingItem::query()
             ->select('booking_items.service_name_snapshot', DB::raw('SUM(booking_items.line_total) as revenue'))
@@ -219,7 +245,8 @@ class ReportService
             ->where('bookings.barbershop_id', $barbershopId)
             ->whereNull('bookings.deleted_at')
             ->whereBetween('bookings.booking_date', [$dateFrom, $dateTo])
-            ->where('bookings.status', 'completed')
+            ->tap(fn ($query) => $this->applyFilters($query, $filters))
+            ->whereRaw('('.Booking::REVENUE_CONDITION.')')
             ->groupBy('booking_items.service_name_snapshot')
             ->orderByDesc('revenue')
             ->limit(8)
@@ -239,12 +266,7 @@ class ReportService
             ->with(['customer:id,name,phone', 'staff:id,name', 'items:id,booking_id,service_name_snapshot,qty,price,line_total'])
             ->whereBetween('booking_date', [$filters['date_from'], $filters['date_to']]);
 
-        if (!empty($filters['status'])) {
-            $query->where('status', $filters['status']);
-        }
-        if (!empty($filters['staff_id'])) {
-            $query->where('staff_id', (int) $filters['staff_id']);
-        }
+        $this->applyFilters($query, $filters);
 
         return $query->orderBy('booking_date')->orderBy('booking_time')->get()
             ->map(function (Booking $b): array {

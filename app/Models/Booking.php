@@ -15,6 +15,12 @@ class Booking extends Model
     use SoftDeletes;
 
     /**
+     * Definisi omzet: booking yang sudah lunas dan tidak dibatalkan.
+     * Dipakai semua perhitungan pendapatan supaya angkanya konsisten.
+     */
+    public const REVENUE_CONDITION = "bookings.payment_status = 'paid' AND bookings.status <> 'cancelled'";
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
@@ -66,6 +72,11 @@ class Booking extends Model
     public function scopeForBarbershop(Builder $query, int $barbershopId): Builder
     {
         return $query->where('barbershop_id', $barbershopId);
+    }
+
+    public function scopeRevenue(Builder $query): Builder
+    {
+        return $query->whereRaw('('.self::REVENUE_CONDITION.')');
     }
 
     public function customer(): BelongsTo
